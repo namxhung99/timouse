@@ -9,6 +9,7 @@ Remap chuột, bàn phím, remote Bluetooth và bút trình chiếu trên **macO
 ## Làm được gì / Features
 
 - **Mọi kiểu chuột**: 3 nút, 5 nút, công thái học, gaming nhiều nút, trackball. Mỗi nút: nhấp, nhấn giữ, kéo 4 hướng, giữ + lăn, kéo để cuộn, kèm phím bổ trợ.
+- **Chọn kiểu chuột** trong app: hình chuột và danh sách mọi nút đổi theo. Bấm **Ghi nút** rồi nhấn nút bất kỳ để tìm đúng dòng.
 - **Gạt bánh lăn trái/phải và vòng lăn ngang** (kiểu MX) gán được như một phím.
 - **Phím và remote**: mọi phím mà hệ điều hành nhận được, gồm phím media. Có mẫu cho bút trình chiếu.
 - **Hành động**: phím tắt, nhấp chuột, Mission Control / Task View, chuyển desktop, media, mở app / file / URL.

@@ -26,11 +26,11 @@ def mix(a, b, t):
 
 def app_pixel(x, y, px):
     base = cover(rounded(x, y, .5, .5, .41, .41, .19), px)
-    color = mix((124, 92, 255), (34, 211, 238), max(0, min(1, (x + y - .18) / 1.64)))
+    color = (79, 70, 229)  # the accent used in the settings window
     body = cover(rounded(x, y, .5, .515, .17, .27, .17), px)
     color = mix(color, (255, 255, 255), body)
     wheel = cover(rounded(x, y, .5, .375, .028, .075, .028), px)
-    color = mix(color, (108, 85, 240), wheel)
+    color = mix(color, (79, 70, 229), wheel)
     return (*color, 255 * base)
 
 

@@ -75,7 +75,7 @@ impl App {
         let window = WindowBuilder::new()
             .with_title("TiMouse")
             .with_inner_size(LogicalSize::new(1040.0, 700.0))
-            .with_min_inner_size(LogicalSize::new(820.0, 560.0))
+            .with_min_inner_size(LogicalSize::new(900.0, 600.0))
             .build(target);
         let Ok(window) = window else { return };
         let proxy = self.proxy.clone();
