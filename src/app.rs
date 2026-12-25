@@ -42,6 +42,10 @@ pub fn import_bytes(bytes: &[u8], base: Config) -> Result<import::Imported, Stri
     import::better_mouse(bytes, base)
 }
 
+fn tr<'a>(language: &str, vi: &'a str, en: &'a str) -> &'a str {
+    if language == "en" { en } else { vi }
+}
+
 struct Ui {
     // The webview must drop before its window.
     webview: WebView,
@@ -52,7 +56,9 @@ struct App {
     rt: Arc<Runtime>,
     proxy: EventLoopProxy<UserEvent>,
     ui: Option<Ui>,
+    show: MenuItem,
     toggle: MenuItem,
+    quit: MenuItem,
     last_status: String,
     /// Listing running apps is comparatively expensive, so it is cached.
     conflicts: (Option<Instant>, Vec<String>),
@@ -99,6 +105,10 @@ impl App {
         }
     }
 
+    fn language(&self) -> String {
+        self.rt.engine().config.language.clone()
+    }
+
     fn toast(&self, text: impl Into<String>) {
         self.send(json!({ "type": "toast", "text": text.into() }));
     }
@@ -136,7 +146,7 @@ impl App {
             std::mem::replace(&mut engine.config, config.clone())
         };
         if let Err(e) = config::save(&config) {
-            self.toast(format!("Không lưu được cấu hình: {e}"));
+            self.toast(format!("{}: {e}", tr(&config.language, "Không lưu được cấu hình", "Could not save settings")));
         }
         if old.launch_at_login != config.launch_at_login {
             if let Err(e) = platform::set_autostart(config.launch_at_login) {
@@ -150,8 +160,13 @@ impl App {
     }
 
     fn update_menu(&self) {
-        let on = self.rt.engine().config.enabled;
-        self.toggle.set_text(if on { "Tạm dừng" } else { "Tiếp tục" });
+        let (on, lang) = {
+            let engine = self.rt.engine();
+            (engine.config.enabled, engine.config.language.clone())
+        };
+        self.show.set_text(tr(&lang, "Mở TiMouse", "Open TiMouse"));
+        self.toggle.set_text(if on { tr(&lang, "Tạm dừng", "Pause") } else { tr(&lang, "Tiếp tục", "Resume") });
+        self.quit.set_text(tr(&lang, "Thoát", "Quit"));
     }
 
     fn ipc(&mut self, body: &str) {
@@ -163,7 +178,7 @@ impl App {
             }
             "save" => match serde_json::from_value::<Config>(msg["config"].clone()) {
                 Ok(c) => self.apply(c),
-                Err(e) => self.toast(format!("Cấu hình không hợp lệ: {e}")),
+                Err(e) => self.toast(format!("{}: {e}", tr(&self.language(), "Cấu hình không hợp lệ", "Invalid settings"))),
             },
             "capture" => self.rt.engine().capturing = msg["on"].as_bool().unwrap_or(false),
             "apps" => {
@@ -183,7 +198,7 @@ impl App {
                         self.send_state();
                         self.send(json!({ "type": "imported", "notes": got.notes }));
                     }
-                    Err(e) => self.toast(format!("Không nhập được: {e}")),
+                    Err(e) => self.toast(format!("{}: {e}", tr(&self.language(), "Không nhập được", "Import failed"))),
                 }
             }
             "export" => {
@@ -192,7 +207,7 @@ impl App {
                     .join("Downloads/timouse-config.json");
                 let data = serde_json::to_vec_pretty(&self.rt.engine().config).unwrap_or_default();
                 match std::fs::write(&path, data) {
-                    Ok(()) => self.toast(format!("Đã lưu {}", path.display())),
+                    Ok(()) => self.toast(format!("{} {}", tr(&self.language(), "Đã lưu", "Saved"), path.display())),
                     Err(e) => self.toast(e.to_string()),
                 }
             }
@@ -223,6 +238,10 @@ pub fn run(hidden: bool) {
         let _ = notify.send_event(UserEvent::Notice(n));
     }));
     platform::apply_pointer(&cfg.pointer);
+    // Re-registered on each launch so it follows the app if it was moved.
+    if let Err(e) = platform::set_autostart(cfg.launch_at_login) {
+        eprintln!("TiMouse: autostart: {e}");
+    }
     let hook = rt.clone();
     thread::Builder::new()
         .name("hook".into())
@@ -242,7 +261,9 @@ pub fn run(hidden: bool) {
         rt,
         proxy,
         ui: None,
-        toggle: MenuItem::with_id("toggle", "Tạm dừng", true, None),
+        show: MenuItem::with_id("open", "TiMouse", true, None),
+        toggle: MenuItem::with_id("toggle", "TiMouse", true, None),
+        quit: MenuItem::with_id("quit", "TiMouse", true, None),
         last_status: String::new(),
         conflicts: (None, Vec::new()),
     };
@@ -257,10 +278,10 @@ pub fn run(hidden: bool) {
             Event::NewEvents(StartCause::Init) => {
                 let menu = Menu::new();
                 let _ = menu.append_items(&[
-                    &MenuItem::with_id("open", "Mở TiMouse", true, None),
+                    &app.show,
                     &app.toggle,
                     &PredefinedMenuItem::separator(),
-                    &MenuItem::with_id("quit", "Thoát", true, None),
+                    &app.quit,
                 ]);
                 let icon = Icon::from_rgba(TRAY_RGBA.to_vec(), TRAY_SIZE, TRAY_SIZE).expect("tray icon");
                 _tray = TrayIconBuilder::new()

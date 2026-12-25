@@ -33,7 +33,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Credit: Hung's Mouse. MIT License.</string>
+  <key>NSHumanReadableCopyright</key><string>Credit: Nam Hùng. MIT License.</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST

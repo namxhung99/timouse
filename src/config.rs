@@ -185,7 +185,7 @@ impl Default for Config {
             version: 1,
             enabled: true,
             language: "vi".into(),
-            launch_at_login: false,
+            launch_at_login: true,
             long_press_ms: 450,
             drag_threshold: 4.0,
             scroll: Scroll::default(),

@@ -44,7 +44,7 @@ const EN = {
   "Kéo để cuộn (Pan)": "Drag to scroll (pan)", "Tốc độ kéo": "Pan speed", "Đảo chiều kéo": "Invert pan", "Quán tính khi thả": "Momentum on release",
   "TiMouse điều chỉnh con trỏ": "Let TiMouse control the pointer", "Tắt mục này để giữ nguyên cài đặt của hệ điều hành.": "Leave off to keep your system settings.",
   "Gia tốc con trỏ": "Pointer acceleration", "Tốc độ": "Speed", "Trên macOS, tốc độ chỉ chỉnh được khi bật gia tốc.": "On macOS, speed applies only with acceleration on.",
-  "Mở cùng máy tính": "Start at login", "Thời gian nhấn giữ": "Long press delay", "Ngưỡng nhận kéo": "Drag threshold", "Ngôn ngữ": "Language",
+  "Mở cùng máy tính": "Start at login", "Chạy ngầm ở thanh menu / khay hệ thống.": "Runs quietly in the menu bar / system tray.", "Thời gian nhấn giữ": "Long press delay", "Ngưỡng nhận kéo": "Drag threshold", "Ngôn ngữ": "Language",
   "Nhập cấu hình": "Import settings", "File BetterMouse (.plist) hoặc TiMouse (.json). Nút và phím hiện tại sẽ được thay.": "BetterMouse (.plist) or TiMouse (.json). Current mappings are replaced.",
   "Chọn file…": "Choose file…", "Xuất cấu hình": "Export settings", "Lưu vào thư mục Downloads.": "Saved to your Downloads folder.", "Xuất": "Export",
   "Phím tắt khẩn cấp": "Emergency shortcut", "Bật/tắt TiMouse bất cứ lúc nào.": "Pauses or resumes TiMouse at any time.", "Mã nguồn": "Source code", "Phiên bản": "Version",
@@ -426,7 +426,7 @@ function settingsPage() {
   const c = state.config;
   return [
     h("div", { class: "card" },
-      toggle(c, "launch_at_login", "Mở cùng máy tính"),
+      toggle(c, "launch_at_login", "Mở cùng máy tính", "Chạy ngầm ở thanh menu / khay hệ thống."),
       slider(c, "long_press_ms", "Thời gian nhấn giữ", null, 200, 1200, 50, (v) => `${v} ms`),
       slider(c, "drag_threshold", "Ngưỡng nhận kéo", null, 2, 20, 1, (v) => `${v} px`),
       row("Ngôn ngữ", null, h("select", { onchange: (e) => { c.language = e.target.value; changed(); } },
@@ -438,7 +438,7 @@ function settingsPage() {
       row("Phím tắt khẩn cấp", "Bật/tắt TiMouse bất cứ lúc nào.", h("span", { class: "chip" }, comboText("M", mods("ctrl", "alt", "cmd")))),
       row("Mã nguồn", null, h("button", { class: "btn", onclick: () => send("open_url", { url: "https://github.com/namxhung99/timouse" }) }, "GitHub")),
       row("Phiên bản", null, h("span", { class: "muted" }, state.version)),
-      row("Tác giả", null, h("span", { class: "muted" }, "Hung's Mouse"))),
+      row("Tác giả", null, h("span", { class: "muted" }, "Nam Hùng"))),
   ];
 }
 
@@ -505,6 +505,8 @@ function render() {
   }));
   $("#title").textContent = t(title);
   $("#subtitle").textContent = t(subtitle);
+  $("#lang").replaceChildren(...[["vi", "VI"], ["en", "EN"]].map(([v, n]) =>
+    h("button", { class: c.language === v ? "on" : "", "aria-pressed": String(c.language === v), onclick: () => { c.language = v; changed(); } }, n)));
   $("#master").checked = c.enabled;
   $("#master-label").textContent = t(c.enabled ? "Đang bật" : "Đang tắt");
   $("#profiles").replaceChildren(...profileBar().filter(Boolean));

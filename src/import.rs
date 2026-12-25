@@ -104,6 +104,7 @@ pub fn better_mouse(bytes: &[u8], mut base: Config) -> Result<Imported, String> 
         .and_then(Value::as_dictionary)
         .ok_or("no app settings in the file")?;
 
+    let vi = base.language != "en";
     let mut notes = Vec::new();
     for (app_id, value) in apps {
         let Some(app) = value.as_dictionary() else { continue };
@@ -145,7 +146,11 @@ pub fn better_mouse(bytes: &[u8], mut base: Config) -> Result<Imported, String> 
                         "ScrollUp" => Trigger::ScrollUp,
                         "ScrollDown" => Trigger::ScrollDown,
                         other => {
-                            notes.push(format!("button {button}: unknown trigger `{other}` skipped"));
+                            notes.push(if vi {
+                                format!("Nút {button}: bỏ qua thao tác lạ `{other}`")
+                            } else {
+                                format!("button {button}: unknown trigger `{other}` skipped")
+                            });
                             continue;
                         }
                     };
@@ -159,7 +164,11 @@ pub fn better_mouse(bytes: &[u8], mut base: Config) -> Result<Imported, String> 
                         match action(number, target) {
                             Some(a) => a,
                             None => {
-                                notes.push(format!("button {button}: action #{number} not supported, skipped"));
+                                notes.push(if vi {
+                                    format!("Nút {button}: chưa hỗ trợ hành động #{number}, đã bỏ qua")
+                                } else {
+                                    format!("button {button}: action #{number} not supported, skipped")
+                                });
                                 continue;
                             }
                         }
@@ -207,7 +216,14 @@ pub fn better_mouse(bytes: &[u8], mut base: Config) -> Result<Imported, String> 
             base.pan.invert = flag(app, "panInvert");
             base.pan.inertia = flag(app, "panInertia");
             if !app.get("key").and_then(Value::as_array).is_none_or(Vec::is_empty) {
-                notes.push("keyboard mappings are not imported; add them in the Keys tab".into());
+                notes.push(
+                    if vi {
+                        "Chưa nhập được phím đã gán; thêm lại ở tab Phím"
+                    } else {
+                        "keyboard mappings are not imported; add them in the Keys tab"
+                    }
+                    .into(),
+                );
             }
         } else {
             base.profiles.retain(|p| !p.apps.contains(app_id));
@@ -221,7 +237,14 @@ pub fn better_mouse(bytes: &[u8], mut base: Config) -> Result<Imported, String> 
             });
         }
     }
-    notes.push("scroll speed and glide length use different units; tune them in the Scroll tab".into());
+    notes.push(
+        if vi {
+            "Tốc độ cuộn và độ lướt khác đơn vị; chỉnh lại ở tab Cuộn"
+        } else {
+            "scroll speed and glide length use different units; tune them in the Scroll tab"
+        }
+        .into(),
+    );
     Ok(Imported { config: base, notes })
 }
 
