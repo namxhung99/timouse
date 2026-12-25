@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"
 license = "MIT"
+authors = ["Hung's Mouse"]
 description = "Fast, open-source mouse, keyboard, remote and presenter remapper for macOS and Windows"
 repository = "https://github.com/namxhung99/timouse"
 

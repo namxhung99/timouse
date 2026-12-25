@@ -8,7 +8,8 @@ Remap chuột, bàn phím, remote Bluetooth và bút trình chiếu trên **macO
 
 ## Làm được gì / Features
 
-- **Nút chuột** (tới 32 nút): nhấp, nhấn giữ, kéo 4 hướng, giữ + lăn, kéo để cuộn, kèm phím bổ trợ.
+- **Mọi kiểu chuột**: 3 nút, 5 nút, công thái học, gaming nhiều nút, trackball. Mỗi nút: nhấp, nhấn giữ, kéo 4 hướng, giữ + lăn, kéo để cuộn, kèm phím bổ trợ.
+- **Gạt bánh lăn trái/phải và vòng lăn ngang** (kiểu MX) gán được như một phím.
 - **Phím và remote**: mọi phím mà hệ điều hành nhận được, gồm phím media. Có mẫu cho bút trình chiếu.
 - **Hành động**: phím tắt, nhấp chuột, Mission Control / Task View, chuyển desktop, media, mở app / file / URL.
 - **Cuộn**: mượt, đảo chiều riêng cho chuột, Shift cuộn ngang, Ctrl thu phóng, ⌘/Win cuộn nhanh.
@@ -18,6 +19,7 @@ Remap chuột, bàn phím, remote Bluetooth và bút trình chiếu trên **macO
 
 ## Giới hạn / Limitations
 
+- Số nút chuột: macOS nhận tới 32 nút. Windows chỉ báo 5 nút chuột; nút dư của chuột gaming thường được driver gửi thành phím, gán ở phần phím.
 - Chưa phân biệt thiết bị: gán `PageDown` cho bút trình chiếu thì phím `PageDown` trên bàn phím cũng đổi theo.
 - Chưa có tính năng riêng của Logitech (HID++): DPI, SmartShift, nút chỉ Logi Options mới đọc được.
 - Nút mà thiết bị không gửi thành sự kiện chuột / phím chuẩn thì không gán được.
@@ -57,6 +59,10 @@ Nhập config từ dòng lệnh:
 | `src/smooth.rs` | Cuộn mượt, ngủ hẳn khi không cuộn |
 | `src/import.rs` | Đọc file BetterMouse |
 | `ui/` | Giao diện HTML/CSS/JS, chỉ nạp khi mở cửa sổ |
+
+## Credit
+
+**Hung's Mouse**
 
 ## Giấy phép
 

@@ -51,7 +51,7 @@ const EN = {
   "TiMouse cần quyền Trợ năng (Accessibility) để hoạt động.": "TiMouse needs the Accessibility permission to work.", "Cấp quyền": "Grant access",
   "Đang chạy cùng lúc, dễ xung đột:": "Also running and likely to conflict:", "Hãy thoát app đó.": "Please quit it.",
   "Nhấn nút chuột hoặc phím bất kỳ": "Press any mouse button or key", "Esc để huỷ. Chuột trái thường không gán được.": "Esc cancels. A plain left click can't be mapped.",
-  "Huỷ": "Cancel", "Hoặc chọn tay:": "Or pick one:", "Chọn app đang chạy": "Pick a running app", "Đang tải…": "Loading…", "Đã nhập cấu hình": "Settings imported", "Xong": "Done", "Xoá": "Remove",
+  "Huỷ": "Cancel", "Gạt trái": "Tilt left", "Gạt phải": "Tilt right", "Lăn lên": "Wheel up", "Lăn xuống": "Wheel down", "Tác giả": "Credit", "Hoặc chọn tay:": "Or pick one:", "Chọn app đang chạy": "Pick a running app", "Đang tải…": "Loading…", "Đã nhập cấu hình": "Settings imported", "Xong": "Done", "Xoá": "Remove",
 };
 const t = (s) => (state.config?.language === "en" && EN[s]) || s;
 
@@ -111,7 +111,10 @@ const MOD_KEYS = ["ctrl", "alt", "shift", "cmd"];
 const modLabel = (m) => (mac() ? { ctrl: "⌃", alt: "⌥", shift: "⇧", cmd: "⌘" } : { ctrl: "Ctrl", alt: "Alt", shift: "Shift", cmd: "Win" })[m];
 const NO_MODS = { cmd: false, ctrl: false, alt: false, shift: false };
 const mods = (...on) => ({ ...NO_MODS, ...Object.fromEntries(on.map((k) => [k, true])) });
+const WHEEL = { WheelLeft: "Gạt trái", WheelRight: "Gạt phải", WheelUp: "Lăn lên", WheelDown: "Lăn xuống" };
+const keyName = (key) => (WHEEL[key] ? t(WHEEL[key]) : key);
 const comboText = (key, m) => {
+  key = keyName(key);
   const parts = MOD_KEYS.filter((k) => m?.[k]).map(modLabel);
   return mac() ? parts.join("") + key : [...parts, key].join("+");
 };
@@ -195,6 +198,30 @@ function openModal(...content) {
   $("#modal").replaceChildren(h("div", { class: "dialog", role: "dialog" }, content));
   $("#modal").hidden = false;
 }
+/* The native hook records from anywhere; the window records as well, so mapping
+   works before the permission is granted. The hook swallows what it takes. */
+const DOM_BUTTON = { 1: 2, 2: 1, 3: 3, 4: 4 };
+const DOM_KEYS = { ArrowLeft: "Left", ArrowRight: "Right", ArrowUp: "Up", ArrowDown: "Down", BracketLeft: "LeftBracket", BracketRight: "RightBracket", Backquote: "Grave", NumpadEnter: "Enter" };
+function domKey(code) {
+  if (/^(Key|Digit)/.test(code)) return code.replace(/^(Key|Digit)/, "");
+  if (/^Numpad\d$/.test(code)) return "Num" + code.slice(6);
+  if (/^(Shift|Control|Alt|Meta|CapsLock)/.test(code)) return null;
+  return DOM_KEYS[code] || (state.keys.includes(code) ? code : null);
+}
+function record(e) {
+  if (!capture) return;
+  const m = { cmd: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey };
+  const got = e.type === "keydown" ? { key: domKey(e.code), button: null, mods: m }
+    : { key: null, button: DOM_BUTTON[e.button], mods: m };
+  if (got.key === null && got.button === undefined) return;
+  if (e.type === "keydown" && got.key === null) return;
+  e.preventDefault();
+  e.stopPropagation();
+  window.native({ type: "captured", ...got });
+}
+for (const type of ["keydown", "mousedown"]) document.addEventListener(type, record, true);
+for (const type of ["mouseup", "auxclick"]) document.addEventListener(type, (e) => { if (e.button > 0) e.preventDefault(); }, true);
+
 function closeModal() {
   if (capture) send("capture", { on: false });
   capture = null;
@@ -243,7 +270,8 @@ function addButton(button, m = { ...NO_MODS }) {
   const used = current().buttons.filter((r) => r.button === button && canon(r.mods) === canon(m)).map((r) => r.trigger);
   const trigger = ["click", "hold", "drag_up", "drag_down", "drag_left", "drag_right", "scroll_up", "scroll_down"].find((x) => !used.includes(x));
   if (!trigger) return;
-  const action = button >= 2 && button <= 4 ? click(button) : sys("mission_control");
+  // Start by doing what the button already does, so recording changes nothing by itself.
+  const action = click(button);
   current().buttons.push({ button, mods: m, trigger, action });
 }
 
@@ -322,7 +350,7 @@ function keysPage() {
         if (!m.key) return addCaptured(m);
         Object.assign(rule, { key: m.key, mods: m.mods });
         changed();
-      }) }, rule.key)),
+      }) }, keyName(rule.key))),
       modToggles(rule)),
     h("div", { class: "arrow" }, "→"),
     h("div", { class: "to" }, actionPicker(rule)),
@@ -409,7 +437,8 @@ function settingsPage() {
     h("div", { class: "card" },
       row("Phím tắt khẩn cấp", "Bật/tắt TiMouse bất cứ lúc nào.", h("span", { class: "chip" }, comboText("M", mods("ctrl", "alt", "cmd")))),
       row("Mã nguồn", null, h("button", { class: "btn", onclick: () => send("open_url", { url: "https://github.com/namxhung99/timouse" }) }, "GitHub")),
-      row("Phiên bản", null, h("span", { class: "muted" }, state.version))),
+      row("Phiên bản", null, h("span", { class: "muted" }, state.version)),
+      row("Tác giả", null, h("span", { class: "muted" }, "Hung's Mouse"))),
   ];
 }
 

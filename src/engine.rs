@@ -6,11 +6,14 @@
 
 use crate::config::{Action, ButtonRule, Config, Mods, Scroll, Trigger};
 use std::collections::HashSet;
+use std::time::{Duration, Instant};
 
 /// Ctrl + Alt + Cmd/Win + M always pauses or resumes, so a bad rule can't lock you out.
 pub const PANIC_KEY: &str = "M";
 const PANIC_MODS: Mods = Mods { cmd: true, ctrl: true, alt: true, shift: false };
 const DRAG_GESTURE_PX: f64 = 40.0;
+/// A tilted wheel keeps firing; one-shot actions must not repeat that fast.
+const TILT_REPEAT: Duration = Duration::from_millis(350);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Verdict {
@@ -97,6 +100,7 @@ pub struct Engine {
     swallowed_keys: HashSet<String>,
     swallowed_buttons: HashSet<u8>,
     next_id: u64,
+    last_tilt: Option<Instant>,
 }
 
 impl Engine {
@@ -280,6 +284,40 @@ impl Engine {
         Some(Effect::Run(action))
     }
 
+    /// Wheel tilt and thumb wheels can be bound like keys, as can a wheel
+    /// turned with modifiers held. A plain vertical wheel is never taken over
+    /// while capturing, so lists stay scrollable.
+    fn wheel_key(&mut self, dx: f64, dy: f64, mods: Mods) -> Option<Outcome> {
+        let name = if dx.abs() > dy.abs() {
+            if dx > 0.0 { "WheelLeft" } else { "WheelRight" }
+        } else if dy > 0.0 {
+            "WheelUp"
+        } else if dy < 0.0 {
+            "WheelDown"
+        } else {
+            return None;
+        };
+        let horizontal = dx.abs() > dy.abs();
+        if self.capturing && (horizontal || !mods.is_empty()) {
+            self.capturing = false;
+            return Some(Outcome::swallow().with(Effect::Captured {
+                button: None,
+                key: Some(name.into()),
+                mods,
+            }));
+        }
+        let action = self.key_action(name, mods)?;
+        if !matches!(action, Action::Keys { .. }) {
+            let now = Instant::now();
+            let recent = self.last_tilt.is_some_and(|at| now - at < TILT_REPEAT);
+            self.last_tilt = Some(now);
+            if recent {
+                return Some(Outcome::swallow());
+            }
+        }
+        Some(Outcome::swallow().with(Effect::Run(action)))
+    }
+
     /// `continuous` marks trackpads and other pixel-precise devices, which are left alone.
     pub fn wheel(&mut self, mut dx: f64, mut dy: f64, mut mods: Mods, continuous: bool) -> Outcome {
         if !self.config.enabled {
@@ -296,6 +334,9 @@ impl Engine {
         }
         if continuous {
             return Outcome::pass();
+        }
+        if let Some(out) = self.wheel_key(dx, dy, mods) {
+            return out;
         }
         let s = self.scroll_settings();
         let original = (dx, dy, mods);
@@ -485,6 +526,26 @@ mod tests {
             Verdict::Wheel { dx: 0.0, dy: -1.0, mods: Mods::NONE }
         );
         assert_eq!(e.wheel(0.0, 1.0, Mods::NONE, true).verdict, Verdict::Pass);
+    }
+
+    #[test]
+    fn wheel_tilt_binds_like_a_key() {
+        let mut e = engine(vec![]);
+        e.config.global.keys = vec![KeyRule {
+            key: "WheelLeft".into(),
+            mods: Mods::NONE,
+            action: Action::System { id: "space_left".into() },
+        }];
+        assert_eq!(e.wheel(1.0, 0.0, Mods::NONE, false).effects.len(), 1);
+        // Still tilted: swallowed, but not fired again.
+        let again = e.wheel(1.0, 0.0, Mods::NONE, false);
+        assert_eq!((again.verdict, again.effects.len()), (Verdict::Swallow, 0));
+        e.capturing = true;
+        let got = e.wheel(-1.0, 0.0, Mods::NONE, false).effects;
+        assert_eq!(
+            got,
+            vec![Effect::Captured { button: None, key: Some("WheelRight".into()), mods: Mods::NONE }]
+        );
     }
 
     #[test]

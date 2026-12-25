@@ -401,7 +401,7 @@ pub fn frontmost_app() -> String {
     }
 }
 
-unsafe extern "system" fn collect_window(window: HWND, list: LPARAM) -> BOOL {
+unsafe extern "system" fn collect_window(window: HWND, list: LPARAM) -> windows_sys::core::BOOL {
     if IsWindowVisible(window) != 0 && GetWindowTextLengthW(window) > 0 {
         let mut pid = 0;
         GetWindowThreadProcessId(window, &mut pid);
