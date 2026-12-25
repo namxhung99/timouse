@@ -28,7 +28,8 @@ jobs:
           if-no-files-found: error
 
   macos:
-    runs-on: macos-latest
+    # Intel runner: ARM runners were too scarce to be picked up. The build is still universal.
+    runs-on: macos-15-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
