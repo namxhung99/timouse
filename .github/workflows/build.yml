@@ -1,0 +1,67 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      # Single self-contained .exe, no Visual C++ redistributable needed.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo test --release
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TiMouse-windows-x64
+          path: target/release/timouse.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: cargo test --release
+      - run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          mkdir -p dist
+          lipo -create -output dist/timouse \
+            target/aarch64-apple-darwin/release/timouse \
+            target/x86_64-apple-darwin/release/timouse
+          scripts/bundle-macos.sh dist/timouse
+          ditto -c -k --keepParent dist/TiMouse.app dist/TiMouse-macos-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TiMouse-macos-universal
+          path: dist/TiMouse-macos-universal.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: |
+          cd TiMouse-windows-x64 && zip -9 ../TiMouse-windows-x64.zip timouse.exe && cd ..
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes \
+            TiMouse-windows-x64.zip TiMouse-macos-universal/TiMouse-macos-universal.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
