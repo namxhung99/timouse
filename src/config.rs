@@ -168,6 +168,8 @@ pub struct Config {
     pub version: u32,
     pub enabled: bool,
     pub language: String,
+    /// Settings window look: "system", "light" or "dark".
+    pub theme: String,
     /// Which mouse picture and button list the settings window shows.
     pub mouse_type: String,
     pub launch_at_login: bool,
@@ -187,6 +189,7 @@ impl Default for Config {
             version: 1,
             enabled: true,
             language: "vi".into(),
+            theme: "system".into(),
             mouse_type: "5".into(),
             launch_at_login: true,
             long_press_ms: 450,

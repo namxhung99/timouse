@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
-use tao::window::{Window, WindowBuilder};
+use tao::window::{Theme, Window, WindowBuilder};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use wry::{WebView, WebViewBuilder};
@@ -46,6 +46,15 @@ fn tr<'a>(language: &str, vi: &'a str, en: &'a str) -> &'a str {
     if language == "en" { en } else { vi }
 }
 
+/// `None` follows the operating system.
+fn window_theme(theme: &str) -> Option<Theme> {
+    match theme {
+        "light" => Some(Theme::Light),
+        "dark" => Some(Theme::Dark),
+        _ => None,
+    }
+}
+
 struct Ui {
     // The webview must drop before its window.
     webview: WebView,
@@ -72,8 +81,10 @@ impl App {
             ui.window.set_focus();
             return;
         }
+        let theme = window_theme(&self.rt.engine().config.theme);
         let window = WindowBuilder::new()
             .with_title("TiMouse")
+            .with_theme(theme)
             .with_inner_size(LogicalSize::new(1040.0, 700.0))
             .with_min_inner_size(LogicalSize::new(900.0, 600.0))
             .build(target);
@@ -151,6 +162,11 @@ impl App {
         if old.launch_at_login != config.launch_at_login {
             if let Err(e) = platform::set_autostart(config.launch_at_login) {
                 self.toast(format!("Autostart: {e}"));
+            }
+        }
+        if old.theme != config.theme {
+            if let Some(ui) = &self.ui {
+                ui.window.set_theme(window_theme(&config.theme));
             }
         }
         if old.pointer != config.pointer {

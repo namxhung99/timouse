@@ -17,7 +17,7 @@ Remap chuột, bàn phím, remote Bluetooth và bút trình chiếu trên **macO
 - **Theo từng app**: bộ gán và thiết lập cuộn riêng.
 - **Nhập config BetterMouse** (`.plist`).
 - **Tự mở khi khởi động máy**, chạy ngầm ở thanh menu (macOS) hoặc khay hệ thống (Windows).
-- Giao diện **Tiếng Việt / English**.
+- Giao diện **Tiếng Việt / English**, **Sáng / Tối / Theo máy**.
 - Phím khẩn cấp **Ctrl + Alt + ⌘/Win + M** để tạm dừng.
 
 ## Giới hạn / Limitations

@@ -14,6 +14,7 @@ let fresh = null; // row that was just recorded
 
 const EN = {
   "Nút chuột": "Buttons", "Phím và remote": "Keys & remotes", "Cuộn": "Scrolling", "Con trỏ": "Pointer", "Cài đặt": "Settings",
+  "Sáng": "Light", "Tối": "Dark", "Theo máy": "System",
   "Đang bật": "Enabled", "Đang tắt": "Paused", "Mọi ứng dụng": "All apps", "Thêm ứng dụng…": "Add an app…", "Xoá cấu hình app này": "Remove this app",
   "Ứng dụng": "Application", "Kiểu chuột": "Mouse type", "3 nút": "3 buttons", "5 nút": "5 buttons", "Công thái học": "Ergonomic", "Gaming 12 nút bên": "Gaming, 12 side", "Trackball": "Trackball",
   "Ghi nút": "Record", "Ghi phím": "Record", "Mẫu": "Presets", "Mẫu bút trình chiếu": "Presenter", "Mẫu remote media": "Media remote",
@@ -89,6 +90,9 @@ const ICONS = {
   check: "M5 12l5 5 9-10",
   close: "M6 6l12 12M18 6L6 18",
   warn: "M12 4l9 16H3zM12 10v4M12 17h.01",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5",
+  moon: "M20 14.5A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.5z",
+  monitor: "M4 5h16v11H4zM9 20h6M12 16v4",
 };
 function icon(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -705,6 +709,19 @@ function appDropdown() {
   ] });
 }
 
+/* ---------- theme ---------- */
+
+const THEMES = [["light", "Sáng", "sun"], ["dark", "Tối", "moon"], ["system", "Theo máy", "monitor"]];
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+function applyTheme() {
+  const theme = state.config?.theme ?? "system";
+  const isDark = theme === "dark" || (theme !== "light" && systemDark.matches);
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+}
+systemDark.addEventListener("change", applyTheme);
+applyTheme();
+
 /* ---------- shell ---------- */
 
 const TABS = {
@@ -768,6 +785,11 @@ function render() {
   const focused = document.activeElement?.dataset?.fk;
   const scrolled = [...document.querySelectorAll("#page [data-scroll]")].map((e) => [e.dataset.scroll, e.scrollTop]);
   document.documentElement.lang = c.language;
+  applyTheme();
+  $("#theme").replaceChildren(...THEMES.map(([id, name, glyph]) => h("button", {
+    "data-fk": `theme-${id}`, "aria-pressed": String((c.theme ?? "system") === id), title: t(name), "aria-label": t(name),
+    onclick: () => { c.theme = id; changed(); },
+  }, icon(glyph))));
   const [title, , page] = TABS[tab];
   $("#nav").replaceChildren(...Object.entries(TABS).map(([id, [name, glyph]]) => h("button", {
     "data-fk": `tab-${id}`, "aria-current": id === tab && "page",
@@ -803,7 +825,7 @@ if (!window.ipc) {
     type: "state", platform: "macos", version: "dev",
     keys: ["PageUp", "PageDown", "MediaNext", "MediaPrev", "MediaPlayPause", "Space", "Enter", "Escape"],
     config: {
-      version: 1, enabled: true, language: "vi", mouse_type: "5", launch_at_login: true, long_press_ms: 450, drag_threshold: 4,
+      version: 1, enabled: true, language: "vi", theme: "system", mouse_type: "5", launch_at_login: true, long_press_ms: 450, drag_threshold: 4,
       scroll: { reverse_vertical: false, reverse_horizontal: false, smooth: true, step: 60, duration_ms: 260, acceleration: 0.4, shift_horizontal: true, ctrl_zoom: true, cmd_fast: true, fast_multiplier: 3.2 },
       pan: { invert: false, inertia: true, speed: 1.5 }, pointer: { enabled: false, speed: 0.5, acceleration: true },
       global: { name: "", apps: [], scroll: null, keys: [{ key: "PageDown", mods: { ...NO_MODS }, action: keys("Right") }],
